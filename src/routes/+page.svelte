@@ -134,6 +134,10 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="greywall" onclick={() => { optionsModalOpen = false; }}></div>
     <div class="modal">
+        <header>
+            <h2>Matrix options</h2>
+            <button class="closeButton" aria-label="Close options" onclick={() => { optionsModalOpen = false; }}>×</button>
+        </header>
         <div class="matrixDimensions">
             <label>Rows
                 <button aria-label="Remove row" disabled={matrix.length <= 1} onclick={() => resizeMatrix(matrix.length - 1, matrix[0].length)}>−</button>
@@ -160,7 +164,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="greywall" onclick={() => { presetsModalOpen = false; }}></div>
-    <section class="presetModal" aria-label="Matrix presets">
+    <section class="modal" aria-label="Matrix presets">
         <header>
             <h2>Matrix presets</h2>
             <button class="closeButton" onclick={() => { presetsModalOpen = false; }}>×</button>
@@ -264,16 +268,38 @@
 
     .modal {
         position: fixed;
+        z-index: 2;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        background-color: #242424;
-        color: #DDDDDD;
+        width: min(540px, calc(100vw - 32px));
+        max-height: min(80vh, 680px);
+        overflow: auto;
         padding: 20px;
         box-sizing: border-box;
-        max-width: calc(100vw - 24px);
-        max-height: calc(100vh - 24px);
-        overflow: auto;
+        background: #242424;
+        color: #ddd;
+        font: 14px system-ui, sans-serif;
+        box-shadow: 0 12px 40px #0009;
+    }
+
+    .modal header, .modal form {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .modal header { justify-content: space-between; margin-bottom: 16px; }
+    .modal h2 { margin: 0; font-size: 18px; }
+    .modal input { min-width: 0; padding: 9px; }
+    .modal form input { flex: 1; }
+    .modal button { color: #eee; background: #3b3b3b; border: 1px solid #606060; padding: 9px 12px; cursor: pointer; }
+    .modal button:hover { background: #505050; }
+    .modal button:disabled { opacity: 0.45; cursor: default; }
+    .closeButton { font-size: 20px; line-height: 1; }
+
+    .modal form {
+        margin-bottom: 16px;
     }
 
     .matrixDimensions {
@@ -292,55 +318,18 @@
     .matrixDimensions button {
         width: 28px;
         height: 28px;
-        color: #eee;
-        background: #3b3b3b;
-        border: 1px solid #606060;
-        cursor: pointer;
+        padding: 0;
     }
 
-    .matrixDimensions button:disabled {
-        opacity: 0.45;
-        cursor: default;
-    }
-
-    .presetModal {
-        position: fixed;
-        z-index: 2;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: min(540px, calc(100vw - 32px));
-        max-height: min(80vh, 680px);
-        overflow: auto;
-        padding: 20px;
-        box-sizing: border-box;
-        background: #242424;
-        color: #ddd;
-        font: 14px system-ui, sans-serif;
-        box-shadow: 0 12px 40px #0009;
-    }
-
-    .presetModal header, .presetModal form {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .presetModal header { justify-content: space-between; margin-bottom: 16px; }
-    .presetModal h2 { margin: 0; font-size: 18px; }
-    .presetModal input { min-width: 0; flex: 1; padding: 9px; }
-    .presetModal button { color: #eee; background: #3b3b3b; border: 1px solid #606060; padding: 9px 12px; cursor: pointer; }
-    .presetModal button:hover { background: #505050; }
-    .closeButton { font-size: 20px; line-height: 1; }
     .presetList { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 18px; }
     .presetCard { position: relative; min-height: 132px; }
-    .presetModal .presetLoad { width: 100%; height: 100%; min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+    .presetLoad { width: 100%; height: 100%; min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
     .thumbnail { display: flex; width: 64px; height: 64px; flex-direction: column; }
     .thumbnailRow { display: flex; flex: 1; }
     .thumbnailCell { flex: 1; border: 1px solid #666; }
     .presetName { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .presetSize { color: #aaa; font-size: 11px; }
-    .presetModal .deletePreset { position: absolute; top: 2px; right: 2px; padding: 2px 7px; color: #bbb; font-size: 18px; cursor: pointer; }
+    .deletePreset { position: absolute; top: 2px; right: 2px; padding: 2px 7px; color: #bbb; font-size: 18px; cursor: pointer; }
     .emptyPresets { grid-column: 1 / -1; color: #aaa; text-align: center; }
 
     .greywall {
