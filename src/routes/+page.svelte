@@ -15,6 +15,14 @@
     let interaction = $state(null);
     const presetsKey = 'slm-matrix-generator-presets';
 
+    function resizeMatrix(rows, columns) {
+        const rowCount = Math.max(1, Math.min(128, Math.floor(rows)));
+        const columnCount = Math.max(1, Math.min(128, Math.floor(columns)));
+        matrix = Array.from({ length: rowCount }, (_, r) =>
+            Array.from({ length: columnCount }, (_, c) => matrix[r]?.[c] ?? 0)
+        );
+    }
+
     function loadPresets() {
         try {
             const saved = JSON.parse(localStorage.getItem(presetsKey) ?? '[]');
@@ -126,6 +134,18 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="greywall" onclick={() => { optionsModalOpen = false; }}></div>
     <div class="modal">
+        <div class="matrixDimensions">
+            <label>Rows
+                <button aria-label="Remove row" disabled={matrix.length <= 1} onclick={() => resizeMatrix(matrix.length - 1, matrix[0].length)}>−</button>
+                <span>{matrix.length}</span>
+                <button aria-label="Add row" disabled={matrix.length >= 128} onclick={() => resizeMatrix(matrix.length + 1, matrix[0].length)}>+</button>
+            </label>
+            <label>Columns
+                <button aria-label="Remove column" disabled={matrix[0].length <= 1} onclick={() => resizeMatrix(matrix.length, matrix[0].length - 1)}>−</button>
+                <span>{matrix[0].length}</span>
+                <button aria-label="Add column" disabled={matrix[0].length >= 128} onclick={() => resizeMatrix(matrix.length, matrix[0].length + 1)}>+</button>
+            </label>
+        </div>
         {#each matrix as row, r}
             {#each row as cell, c}
                 <input type="number" step="0.01" min={0} max={1} bind:value={matrix[r][c]}
@@ -251,6 +271,36 @@
         color: #DDDDDD;
         padding: 20px;
         box-sizing: border-box;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 24px);
+        overflow: auto;
+    }
+
+    .matrixDimensions {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 16px;
+        font: 14px system-ui, sans-serif;
+    }
+
+    .matrixDimensions label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .matrixDimensions button {
+        width: 28px;
+        height: 28px;
+        color: #eee;
+        background: #3b3b3b;
+        border: 1px solid #606060;
+        cursor: pointer;
+    }
+
+    .matrixDimensions button:disabled {
+        opacity: 0.45;
+        cursor: default;
     }
 
     .presetModal {
