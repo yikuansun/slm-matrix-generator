@@ -7,9 +7,58 @@
     ]);
 
     let optionsModalOpen = $state(false);
+    let presetsModalOpen = $state(false);
+    let presetName = $state('');
+    let presets = $state([]);
     let frame = $state(null);
     let bounds = $state(null);
     let interaction = $state(null);
+    const presetsKey = 'slm-matrix-generator-presets';
+
+    function loadPresets() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(presetsKey) ?? '[]');
+            presets = Array.isArray(saved) ? saved.filter((preset) =>
+                typeof preset.name === 'string' && Array.isArray(preset.matrix)
+            ) : [];
+        } catch {
+            presets = [];
+        }
+    }
+
+    function openPresets() {
+        loadPresets();
+        presetsModalOpen = true;
+    }
+
+    function savePreset() {
+        const name = presetName.trim() || `Preset ${presets.length + 1}`;
+        const preset = { id: crypto.randomUUID(), name, matrix: matrix.map((row) => row.map(Number)) };
+        presets = [...presets, preset];
+        try {
+            localStorage.setItem(presetsKey, JSON.stringify(presets));
+        } catch (error) {
+            presets = presets.filter((item) => item.id !== preset.id);
+            console.error('Could not save matrix preset to localStorage.', error);
+            return;
+        }
+        presetName = '';
+    }
+
+    function selectPreset(preset) {
+        matrix = preset.matrix.map((row) => row.map(Number));
+        presetsModalOpen = false;
+    }
+
+    function deletePreset(event, id) {
+        event.stopPropagation();
+        presets = presets.filter((preset) => preset.id !== id);
+        try {
+            localStorage.setItem(presetsKey, JSON.stringify(presets));
+        } catch (error) {
+            console.error('Could not update matrix presets in localStorage.', error);
+        }
+    }
 
     function startInteraction(event, mode) {
         if (event.button !== 0) return;
@@ -87,6 +136,44 @@
     </div>
 {/if}
 
+{#if presetsModalOpen}
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="greywall" onclick={() => { presetsModalOpen = false; }}></div>
+    <section class="presetModal" aria-label="Matrix presets">
+        <header>
+            <h2>Matrix presets</h2>
+            <button class="closeButton" onclick={() => { presetsModalOpen = false; }}>×</button>
+        </header>
+        <form onsubmit={(event) => { event.preventDefault(); savePreset(); }}>
+            <input aria-label="Preset name" placeholder="Preset name (optional)" bind:value={presetName} />
+            <button type="submit">Save current matrix</button>
+        </form>
+        <div class="presetList">
+            {#each presets as preset (preset.id)}
+                <div class="presetCard">
+                    <button class="presetLoad" onclick={() => selectPreset(preset)} aria-label="Load {preset.name}">
+                        <span class="thumbnail" aria-hidden="true">
+                            {#each preset.matrix as row}
+                                <span class="thumbnailRow">
+                                    {#each row as cell}
+                                        <span class="thumbnailCell" style:background-color="hsl(0deg, 0%, {Number(cell) * 100}%)"></span>
+                                    {/each}
+                                </span>
+                            {/each}
+                        </span>
+                        <span class="presetName">{preset.name}</span>
+                        <span class="presetSize">{preset.matrix.length} × {preset.matrix[0]?.length ?? 0}</span>
+                    </button>
+                    <button class="deletePreset" aria-label="Delete {preset.name}" onclick={(event) => deletePreset(event, preset.id)}>×</button>
+                </div>
+            {:else}
+                <p class="emptyPresets">No saved presets yet.</p>
+            {/each}
+        </div>
+    </section>
+{/if}
+
 <svelte:window onkeydown={(e) => {
     if (e.key === 'f') {
         if (!document.fullscreenElement)
@@ -95,6 +182,12 @@
     }
     else if (e.key === 'm' && !e.repeat) {
         optionsModalOpen = !optionsModalOpen;
+    }
+    else if (e.key.toLowerCase() === 's' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.target instanceof HTMLElement && (e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName))) return;
+        e.preventDefault();
+        if (!presetsModalOpen) openPresets();
+        else presetsModalOpen = false;
     }
 }} />
 
@@ -159,6 +252,46 @@
         padding: 20px;
         box-sizing: border-box;
     }
+
+    .presetModal {
+        position: fixed;
+        z-index: 2;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(540px, calc(100vw - 32px));
+        max-height: min(80vh, 680px);
+        overflow: auto;
+        padding: 20px;
+        box-sizing: border-box;
+        background: #242424;
+        color: #ddd;
+        font: 14px system-ui, sans-serif;
+        box-shadow: 0 12px 40px #0009;
+    }
+
+    .presetModal header, .presetModal form {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .presetModal header { justify-content: space-between; margin-bottom: 16px; }
+    .presetModal h2 { margin: 0; font-size: 18px; }
+    .presetModal input { min-width: 0; flex: 1; padding: 9px; }
+    .presetModal button { color: #eee; background: #3b3b3b; border: 1px solid #606060; padding: 9px 12px; cursor: pointer; }
+    .presetModal button:hover { background: #505050; }
+    .closeButton { font-size: 20px; line-height: 1; }
+    .presetList { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 18px; }
+    .presetCard { position: relative; min-height: 132px; }
+    .presetModal .presetLoad { width: 100%; height: 100%; min-height: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+    .thumbnail { display: flex; width: 64px; height: 64px; flex-direction: column; }
+    .thumbnailRow { display: flex; flex: 1; }
+    .thumbnailCell { flex: 1; border: 1px solid #666; }
+    .presetName { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .presetSize { color: #aaa; font-size: 11px; }
+    .presetModal .deletePreset { position: absolute; top: 2px; right: 2px; padding: 2px 7px; color: #bbb; font-size: 18px; cursor: pointer; }
+    .emptyPresets { grid-column: 1 / -1; color: #aaa; text-align: center; }
 
     .greywall {
         position: fixed;
