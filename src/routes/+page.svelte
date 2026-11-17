@@ -9,7 +9,7 @@
     let optionsModalOpen = $state(false);
 </script>
 
-<table>
+<table id="matrixTable">
     <tbody>
         {#each matrix as row}
             <tr>
@@ -54,12 +54,17 @@
         margin: 0;
         width: 100vw;
         height: 100vh;
+        background: black;
     }
 
-    table {
-        width: 100%;
-        height: 100%;
+    #matrixTable {
+        width: 70vmin;
+        height: 70vmin;
         table-layout: fixed;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
     }
 
     .modal {
