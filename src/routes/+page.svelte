@@ -153,7 +153,9 @@
         {#each matrix as row, r}
             {#each row as cell, c}
                 <input type="number" step="0.01" min={0} max={1} bind:value={matrix[r][c]}
-                    style:width="4rem" style:border="2px solid #484848" style:padding="2px" />
+                    style:width="4rem" style:border="1px solid #484848" style:padding="2px 4px"
+                    style:border-top-width={r === 0 ? "2px" : null} style:border-bottom-width={r === matrix?.length - 1 ? "2px" : null}
+                    style:border-left-width={c === 0 ? "2px" : null} style:border-right-width={c === matrix?.[0]?.length - 1 ? "2px" : null} />
             {/each}
             <br />
         {/each}
