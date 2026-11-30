@@ -94,11 +94,21 @@
         if (interaction.mode === 'drag') {
             bounds = { ...bounds, x: interaction.x + dx, y: interaction.y + dy };
         } else {
-            bounds = {
-                ...bounds,
-                width: Math.max(40, interaction.width + dx),
-                height: Math.max(40, interaction.height + dy),
-            };
+            const minSize = 40;
+            let { x, y, width, height } = interaction;
+            const edges = interaction.mode;
+
+            if (edges.includes('e')) width = Math.max(minSize, interaction.width + dx);
+            if (edges.includes('s')) height = Math.max(minSize, interaction.height + dy);
+            if (edges.includes('w')) {
+                width = Math.max(minSize, interaction.width - dx);
+                x = interaction.x + interaction.width - width;
+            }
+            if (edges.includes('n')) {
+                height = Math.max(minSize, interaction.height - dy);
+                y = interaction.y + interaction.height - height;
+            }
+            bounds = { ...bounds, x, y, width, height };
         }
     }
 </script>
@@ -126,7 +136,13 @@
             {/each}
         </tbody>
     </table>
-    <div class="resizeHandle" aria-label="Resize matrix" onpointerdown={(event) => { event.stopPropagation(); startInteraction(event, 'resize'); }}></div>
+    {#each ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'] as edge}
+        <div
+            class="resizeHandle {edge}"
+            aria-label="Resize matrix from {edge} edge"
+            onpointerdown={(event) => { event.stopPropagation(); startInteraction(event, edge); }}
+        ></div>
+    {/each}
 </div>
 
 {#if optionsModalOpen}
@@ -250,23 +266,48 @@
 
     .resizeHandle {
         position: absolute;
-        right: 0;
-        bottom: 0;
-        width: 18px;
-        height: 18px;
-        cursor: nwse-resize;
+        z-index: 1;
         touch-action: none;
         background: #4b9cff;
-        border: 2px solid white;
         box-sizing: border-box;
         opacity: 0;
         transition: opacity 120ms ease;
     }
 
-    .matrixFrame:hover .resizeHandle,
+    .resizeHandle:hover,
     .resizeHandle:focus-visible {
-        opacity: 1;
+        opacity: 0.6;
     }
+
+    .resizeHandle.n, .resizeHandle.s {
+        left: 9px;
+        right: 9px;
+        height: 12px;
+        cursor: ns-resize;
+    }
+
+    .resizeHandle.n { top: -6px; }
+    .resizeHandle.s { bottom: -6px; }
+
+    .resizeHandle.e, .resizeHandle.w {
+        top: 9px;
+        bottom: 9px;
+        width: 12px;
+        cursor: ew-resize;
+    }
+
+    .resizeHandle.e { right: -6px; }
+    .resizeHandle.w { left: -6px; }
+
+    .resizeHandle.nw, .resizeHandle.ne, .resizeHandle.sw, .resizeHandle.se {
+        width: 18px;
+        height: 18px;
+    }
+
+    .resizeHandle.nw { top: -9px; left: -9px; cursor: nwse-resize; }
+    .resizeHandle.ne { top: -9px; right: -9px; cursor: nesw-resize; }
+    .resizeHandle.sw { bottom: -9px; left: -9px; cursor: nesw-resize; }
+    .resizeHandle.se { bottom: -9px; right: -9px; cursor: nwse-resize; }
 
     .modal {
         position: fixed;
