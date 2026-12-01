@@ -1,4 +1,6 @@
 <script>
+    import { onMount } from 'svelte';
+
     let matrix = $state([
         [1, 0, 0, 0],
         [0, 1, 0, 0],
@@ -14,6 +16,26 @@
     let bounds = $state(null);
     let interaction = $state(null);
     const presetsKey = 'slm-matrix-generator-presets';
+    const boundsKey = 'slm-matrix-generator-bounds';
+
+    onMount(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(boundsKey) ?? 'null');
+            if (saved && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(saved[key])) && saved.width >= 40 && saved.height >= 40) {
+                bounds = { x: saved.x, y: saved.y, width: saved.width, height: saved.height };
+            }
+        } catch {
+            // Ignore malformed or unavailable saved bounds and keep the centered default.
+        }
+    });
+
+    function saveBounds(nextBounds) {
+        try {
+            localStorage.setItem(boundsKey, JSON.stringify(nextBounds));
+        } catch (error) {
+            console.error('Could not save matrix position and size to localStorage.', error);
+        }
+    }
 
     function resizeMatrix(rows, columns) {
         const rowCount = Math.max(1, Math.min(128, Math.floor(rows)));
@@ -110,6 +132,7 @@
             }
             bounds = { ...bounds, x, y, width, height };
         }
+        saveBounds(bounds);
     }
 </script>
 
