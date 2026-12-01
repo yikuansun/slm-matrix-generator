@@ -272,6 +272,7 @@
         if (e.key === 'ArrowRight') {
             bounds.x++;
         }
+        saveBounds(bounds);
     }
 }} />
 
