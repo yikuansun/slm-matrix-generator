@@ -231,6 +231,25 @@
         if (!presetsModalOpen) openPresets();
         else presetsModalOpen = false;
     }
+
+    if (e.key.includes('Arrow')) {
+        const rect = frame.getBoundingClientRect();
+        if (!bounds) {
+            bounds = { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+        }
+        if (e.key === 'ArrowDown') {
+            bounds.y++;
+        }
+        if (e.key === 'ArrowUp') {
+            bounds.y--;
+        }
+        if (e.key === 'ArrowLeft') {
+            bounds.x--;
+        }
+        if (e.key === 'ArrowRight') {
+            bounds.x++;
+        }
+    }
 }} />
 
 <style>
